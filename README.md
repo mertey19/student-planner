@@ -102,12 +102,82 @@ java --module-path <path-to-javafx> --add-modules javafx.controls,javafx.fxml -j
 
 The `javafx:run` goal is the recommended approach.
 
+## Building Windows installer / exe
+
+The app is packaged with **JDK 21 `jpackage`**, which bundles a private JRE, JavaFX runtime jars, and a Windows `.exe` with the app icon.
+
+### Prerequisites
+
+- **JDK 21** (full JDK, not JRE only) on `PATH` — `java` and `jpackage` must be available
+- **Maven 3.8+**
+- **Windows 10/11** (build host)
+- Optional: **WiX Toolset 3.x** only if you build an MSI installer (see below)
+
+### App icon
+
+| File | Purpose |
+|------|---------|
+| `src/main/resources/icon/app-icon.png` | JavaFX window icon (256×256+) |
+| `src/main/resources/icon/app-icon.ico` | `jpackage --icon` for Windows |
+
+Regenerate the `.ico` from the PNG after changing the artwork:
+
+```bash
+python scripts/png-to-ico.py
+```
+
+### Portable `.exe` (recommended)
+
+Produces a folder under `dist/` that you can zip and share — no WiX required.
+
+```powershell
+.\package.ps1
+```
+
+Or manually:
+
+```bash
+mvn clean test package -Pwindows-package
+```
+
+**Output executable:**
+
+`dist/Student Deadline Manager/Student Deadline Manager.exe`
+
+Run that `.exe` directly, or copy the whole `Student Deadline Manager` folder to another PC (same architecture). User data still lives in `data/` next to the working directory.
+
+### MSI installer (optional)
+
+Requires [WiX Toolset](https://wixtoolset.org/) on the build machine:
+
+```bash
+mvn clean package -Pwindows-installer
+```
+
+If WiX is missing, `jpackage` fails with a message about `light.exe` / `candle.exe` — use the portable `windows-package` profile instead.
+
+### Troubleshooting
+
+| Issue | Workaround |
+|-------|------------|
+| Maven not on `PATH` | Set `MAVEN_HOME` or edit `package.ps1` `Resolve-Mvn` candidates |
+| `jpackage` not found | Install JDK 21 and ensure `%JAVA_HOME%\bin` is on `PATH` |
+| WiX missing for MSI | Use `-Pwindows-package` (app-image only) |
+| JavaFX at runtime | All JavaFX jars are copied to `target/libs` before `jpackage` |
+
+`dist/` and `target/` are gitignored.
+
 ## Project Structure
 
 ```
 student-deadline-manager/
 ├── pom.xml
+├── package.ps1
+├── package.bat
 ├── README.md
+├── dist/                   (jpackage output, gitignored)
+├── scripts/
+│   └── png-to-ico.py
 ├── data/
 │   ├── app.db              (created at runtime)
 │   ├── app.log             (created at runtime)
@@ -123,6 +193,8 @@ student-deadline-manager/
     │   ├── util/
     │   └── exception/
     ├── main/resources/
+    │   ├── icon/app-icon.png
+    │   ├── icon/app-icon.ico
     │   ├── styles/app.css
     │   ├── i18n/messages.properties      (English, base)
     │   ├── i18n/messages_tr.properties   (Turkish)

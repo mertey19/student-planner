@@ -11,15 +11,13 @@ SIZES = [(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256
 
 def main() -> None:
     img = Image.open(PNG).convert("RGBA")
-    if img.size[0] < 256 or img.size[1] < 256:
-        img = img.resize((256, 256), Image.Resampling.LANCZOS)
-    icons = [img.resize(size, Image.Resampling.LANCZOS) for size in SIZES]
-    icons[0].save(
-        ICO,
-        format="ICO",
-        sizes=[(i.width, i.height) for i in icons],
-        append_images=icons[1:],
-    )
+    side = min(img.size)
+    left = (img.width - side) // 2
+    top = (img.height - side) // 2
+    img = img.crop((left, top, left + side, top + side))
+    img = img.resize((512, 512), Image.Resampling.LANCZOS)
+    img.save(PNG, format="PNG")
+    img.save(ICO, format="ICO", sizes=SIZES)
     print(f"Wrote {ICO} ({ICO.stat().st_size} bytes)")
 
 

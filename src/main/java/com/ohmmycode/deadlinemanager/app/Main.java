@@ -2,6 +2,7 @@ package com.ohmmycode.deadlinemanager.app;
 
 import com.ohmmycode.deadlinemanager.model.DashboardStats;
 import com.ohmmycode.deadlinemanager.ui.MainWindow;
+import com.ohmmycode.deadlinemanager.util.AppIcon;
 import com.ohmmycode.deadlinemanager.util.I18n;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -28,6 +29,7 @@ public class Main extends Application {
         scene.getStylesheets().add(getClass().getResource("/styles/app.css").toExternalForm());
 
         primaryStage.setTitle(I18n.t("window.title"));
+        AppIcon.applyTo(primaryStage);
         primaryStage.setScene(scene);
         primaryStage.setMinWidth(1024);
         primaryStage.setMinHeight(700);
