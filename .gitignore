@@ -1,16 +1,16 @@
 target/
+dist/
 .idea/
 *.iml
 .classpath
 .project
 .settings/
-.vscode/
+*.log
+
+# Runtime data (local only)
 data/app.db
 data/app.log
 data/attachments/*
-!data/attachments/.gitkeep
 data/exports/*
+!data/attachments/.gitkeep
 !data/exports/.gitkeep
-*.log
-.DS_Store
-Thumbs.db
