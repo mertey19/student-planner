@@ -11,6 +11,7 @@ import com.ohmmycode.deadlinemanager.service.DeadlineStatusService;
 import com.ohmmycode.deadlinemanager.service.ExportService;
 import com.ohmmycode.deadlinemanager.service.FileStorageService;
 import com.ohmmycode.deadlinemanager.service.SettingsService;
+import com.ohmmycode.deadlinemanager.util.SampleDataSeeder;
 
 public final class ApplicationContext {
 
@@ -44,6 +45,8 @@ public final class ApplicationContext {
         dashboardService = new DashboardService(deadlineRepository, deadlineStatusService, settingsService);
         fileStorageService = new FileStorageService();
         exportService = new ExportService(activityLogService);
+
+        new SampleDataSeeder(deadlineRepository, deadlineService, activityLogService).seedIfEmpty();
     }
 
     public static synchronized ApplicationContext getInstance() {

@@ -5,9 +5,13 @@ import com.ohmmycode.deadlinemanager.model.ActivityLog;
 import com.ohmmycode.deadlinemanager.model.Deadline;
 import com.ohmmycode.deadlinemanager.model.DeadlineCategory;
 import com.ohmmycode.deadlinemanager.model.DeadlineStatus;
+import com.ohmmycode.deadlinemanager.model.DashboardStats;
 import com.ohmmycode.deadlinemanager.service.ActivityLogService;
+import com.ohmmycode.deadlinemanager.service.DashboardService;
 import com.ohmmycode.deadlinemanager.service.DeadlineService;
 import com.ohmmycode.deadlinemanager.service.ExportService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import com.ohmmycode.deadlinemanager.util.DateTimeUtils;
 import com.ohmmycode.deadlinemanager.util.I18n;
 import javafx.geometry.Insets;
@@ -24,11 +28,15 @@ import javafx.scene.layout.VBox;
 
 import java.awt.Desktop;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.List;
 
 public class ReportsView extends VBox {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(ReportsView.class);
+
     private final DeadlineService deadlineService;
+    private final DashboardService dashboardService;
     private final ExportService exportService;
     private final ActivityLogService activityLogService;
 
@@ -37,6 +45,7 @@ public class ReportsView extends VBox {
 
     public ReportsView(ApplicationContext context) {
         this.deadlineService = context.getDeadlineService();
+        this.dashboardService = context.getDashboardService();
         this.exportService = context.getExportService();
         this.activityLogService = context.getActivityLogService();
 
@@ -124,17 +133,27 @@ public class ReportsView extends VBox {
     }
 
     private void exportCsv() {
-        List<Deadline> deadlines = deadlineService.findAll(true);
-        Path path = exportService.exportToCsv(deadlines);
-        showExportSuccess("CSV", path);
-        refresh();
+        try {
+            List<Deadline> deadlines = deadlineService.findAll(true);
+            Path path = exportService.exportToCsv(deadlines);
+            showExportSuccess("CSV", path);
+            refresh();
+        } catch (RuntimeException ex) {
+            LOGGER.error("CSV export failed from Reports view", ex);
+            showExportError("CSV", ex);
+        }
     }
 
     private void exportPdf() {
-        List<Deadline> deadlines = deadlineService.findAll(true);
-        Path path = exportService.exportToPdf(deadlines, I18n.t("pdf.reportTitle"));
-        showExportSuccess("PDF", path);
-        refresh();
+        try {
+            DashboardStats stats = dashboardService.computeStats(LocalDate.now());
+            Path path = exportService.exportReportToPdf(stats, LocalDate.now());
+            showExportSuccess("PDF", path);
+            refresh();
+        } catch (RuntimeException ex) {
+            LOGGER.error("PDF export failed from Reports view", ex);
+            showExportError("PDF", ex);
+        }
     }
 
     private void showExportSuccess(String type, Path path) {
@@ -142,6 +161,14 @@ public class ReportsView extends VBox {
         alert.setTitle(I18n.t("export.complete.title"));
         alert.setHeaderText(I18n.t("export.complete.header", type));
         alert.setContentText(path.toAbsolutePath().toString());
+        alert.showAndWait();
+    }
+
+    private void showExportError(String type, Throwable ex) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle(I18n.t("export.error.title"));
+        alert.setHeaderText(I18n.t("export.error.header", type));
+        alert.setContentText(I18n.t("export.error.content", ex.getMessage()));
         alert.showAndWait();
     }
 
